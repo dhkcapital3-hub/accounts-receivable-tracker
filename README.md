@@ -37,6 +37,12 @@ turns into a cash problem.
 ## Install
 
 ```bash
+pip install accounts-receivable-tracker
+```
+
+Or from source:
+
+```bash
 git clone https://github.com/dhkcapital3-hub/accounts-receivable-tracker.git
 cd accounts-receivable-tracker
 pip install -e ".[dev]"
