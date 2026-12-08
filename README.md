@@ -37,7 +37,7 @@ turns into a cash problem.
 ## Install
 
 ```bash
-pip install accounts-receivable-tracker
+pip install git+https://github.com/dhkcapital3-hub/accounts-receivable-tracker.git
 ```
 
 Or from source:
