@@ -13,12 +13,14 @@ human review before it goes to a board, investor, or lender.
 
 from .aging import BUCKETS, build_ar, check_ar
 from .commentary import draft_ar_commentary
+from .follow_up import draft_invoice_follow_ups
 
 __all__ = [
     "BUCKETS",
     "build_ar",
     "check_ar",
     "draft_ar_commentary",
+    "draft_invoice_follow_ups",
 ]
 
 __version__ = "0.1.0"

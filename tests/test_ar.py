@@ -9,6 +9,7 @@ from accounts_receivable_tracker import (
     build_ar,
     check_ar,
     draft_ar_commentary,
+    draft_invoice_follow_ups,
 )
 from accounts_receivable_tracker.cli import EXAMPLE_AS_OF, _example_invoices, main
 
@@ -92,6 +93,35 @@ def test_commentary_repeats_real_numbers_and_requires_human_review():
     assert "100.0 days" in text
     assert "INV-103" in text
     assert "Human review required" in text
+
+
+def test_follow_ups_use_open_balance_and_escalate_by_days_overdue():
+    ar = build_ar([
+        {"invoice": "INV-1", "customer": "Acme", "issue_date": "2026-01-01",
+         "due_date": "2026-11-20", "amount": 100, "paid": 25},
+        {"invoice": "INV-2", "customer": "Beta", "issue_date": "2026-01-01",
+         "due_date": "2026-10-10", "amount": 200, "paid": 0},
+        {"invoice": "INV-3", "customer": "Gamma", "issue_date": "2026-01-01",
+         "due_date": "2026-08-01", "amount": 300, "paid": 300},
+        {"invoice": "INV-4", "customer": "Delta", "issue_date": "2026-01-01",
+         "due_date": "2026-12-01", "amount": 400, "paid": 0},
+    ], "2026-12-01")
+
+    drafts = draft_invoice_follow_ups(ar)
+
+    assert [draft["invoice"] for draft in drafts] == ["INV-2", "INV-1"]
+    assert drafts[0]["balance"] == 200.0
+    assert "confirm its payment status and expected payment date" in drafts[0]["body"]
+    assert "$75.00" in drafts[1]["body"]
+    assert drafts[1]["review_required"] is True
+
+
+def test_follow_ups_cli_flag_prints_reviewable_drafts(capsys):
+    assert main(["--example", "--follow-ups"]) == 0
+    output = capsys.readouterr().out
+    assert "Invoice follow-up drafts" in output
+    assert "Payment follow-up: invoice INV-103" in output
+    assert "verify payment status before sending" in output
 
 
 def test_cli_example_runs():

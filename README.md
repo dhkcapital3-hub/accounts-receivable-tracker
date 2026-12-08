@@ -33,6 +33,9 @@ turns into a cash problem.
 - **Draft AR commentary** — deterministic first-draft text with
   the exact numbers filled in. It never invents a reason a customer
   is late.
+- **Invoice follow-ups** — draft overdue-invoice emails with a tone
+  based on how late the invoice is. Drafts include the open balance
+  and due date, and must be reviewed before sending.
 
 ## Install
 
@@ -59,6 +62,16 @@ Or with your own CSV (`invoice,customer,issue_date,due_date,amount,paid`):
 ```bash
 python -m accounts_receivable_tracker.cli --csv examples/sample_invoices.csv --as-of 2026-11-30
 ```
+
+Add `--follow-ups` to include email drafts for overdue invoices:
+
+```bash
+python -m accounts_receivable_tracker.cli --csv examples/sample_invoices.csv --follow-ups
+```
+
+The tracker never sends email or assumes a customer's reason for
+late payment. Verify the balance and payment status before sending
+each draft.
 
 The example, as of Nov 30, 2026: $200,000 outstanding, $142,000 of
 it overdue (71.0%), DSO 100.0 days. The largest overdue invoice is

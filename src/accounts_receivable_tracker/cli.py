@@ -15,6 +15,7 @@ from datetime import date
 
 from .aging import build_ar, check_ar
 from .commentary import draft_ar_commentary
+from .follow_up import draft_invoice_follow_ups
 
 EXAMPLE_AS_OF = "2026-11-30"
 
@@ -45,7 +46,7 @@ def _example_invoices() -> list[dict]:
     ]
 
 
-def _print_ar(ar: dict) -> None:
+def _print_ar(ar: dict, include_follow_ups: bool = False) -> None:
     print(f"Accounts receivable as of {ar['as_of']}")
     for inv in ar["invoices"]:
         print(f"  {inv['invoice']} ({inv['customer']}): "
@@ -65,13 +66,23 @@ def _print_ar(ar: dict) -> None:
     print("\nChecks")
     print(json.dumps(check_ar(ar), indent=2))
     print("\n" + draft_ar_commentary(ar))
+    if include_follow_ups:
+        drafts = draft_invoice_follow_ups(ar)
+        print("\nInvoice follow-up drafts")
+        if not drafts:
+            print("No overdue invoices to follow up.")
+        for draft in drafts:
+            print(f"\nCustomer: {draft['customer']}")
+            print(f"Subject: {draft['subject']}")
+            print(draft["body"])
+        print("\nReview each draft and verify payment status before sending.")
 
 
-def _example() -> None:
-    _print_ar(build_ar(_example_invoices(), EXAMPLE_AS_OF))
+def _example(include_follow_ups: bool = False) -> None:
+    _print_ar(build_ar(_example_invoices(), EXAMPLE_AS_OF), include_follow_ups)
 
 
-def _from_csv(path: str, as_of: str) -> None:
+def _from_csv(path: str, as_of: str, include_follow_ups: bool = False) -> None:
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     invoices = [{
@@ -82,7 +93,7 @@ def _from_csv(path: str, as_of: str) -> None:
         "amount": float(r["amount"]),
         "paid": float(r.get("paid", 0) or 0),
     } for r in rows]
-    _print_ar(build_ar(invoices, as_of))
+    _print_ar(build_ar(invoices, as_of), include_follow_ups)
 
 
 def main(argv=None):
@@ -90,14 +101,16 @@ def main(argv=None):
     p.add_argument("--example", action="store_true", help="Run the built-in example")
     p.add_argument("--csv", help="Path to an invoices CSV "
                    "(invoice,customer,issue_date,due_date,amount,paid)")
+    p.add_argument("--follow-ups", action="store_true",
+                   help="Draft human-reviewed email follow-ups for overdue invoices")
     p.add_argument("--as-of", default=date.today().isoformat(),
                    help="As-of date YYYY-MM-DD (default today)")
     args = p.parse_args(argv)
     if args.example:
-        _example()
+        _example(args.follow_ups)
         return 0
     if args.csv:
-        _from_csv(args.csv, args.as_of)
+        _from_csv(args.csv, args.as_of, args.follow_ups)
         return 0
     p.print_help()
     return 0
